@@ -444,6 +444,14 @@ func handleNewPooledTransactionHashes(backend Backend, msg Decoder, peer *Peer) 
 	if len(ann.Hashes) != len(ann.Types) || len(ann.Hashes) != len(ann.Sizes) {
 		return fmt.Errorf("NewPooledTransactionHashes: invalid len of fields in %v %v %v", len(ann.Hashes), len(ann.Types), len(ann.Sizes))
 	}
+
+	// Log peer IP, timestamp, and received transaction hashes
+	peer.Log().Info("NewPooledTransactionHashes",
+		"timestamp", time.Now(),
+		"peer", peer.RemoteAddr(),
+		"count", len(ann.Hashes),
+		"hashes", ann.Hashes)
+
 	// Schedule all the unknown hashes for retrieval
 	for _, hash := range ann.Hashes {
 		peer.markTransaction(hash)
@@ -494,6 +502,20 @@ func handleTransactions(backend Backend, msg Decoder, peer *Peer) error {
 	if err := msg.Decode(&txs); err != nil {
 		return err
 	}
+
+	// Log peer IP, timestamp, and received transaction hashes
+	txHashes := make([]common.Hash, len(txs))
+	for i, tx := range txs {
+		if tx != nil {
+			txHashes[i] = tx.Hash()
+		}
+	}
+	peer.Log().Info("Transactions",
+		"timestamp", time.Now(),
+		"peer", peer.RemoteAddr(),
+		"count", len(txs),
+		"hashes", txHashes)
+
 	for i, tx := range txs {
 		// Validate and mark the remote transaction
 		if tx == nil {
